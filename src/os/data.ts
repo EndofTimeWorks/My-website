@@ -1,4 +1,4 @@
-import { getApiUrl, getGithubUsername, shouldUseLocalApi } from "@/utils/api";
+import { getGithubUsername } from "@/utils/api";
 
 export interface Repo {
     id: number;
@@ -101,11 +101,9 @@ const pickRepo = (raw: Record<string, unknown>): Repo | null => {
 // GitHub's 60/hour anonymous limit.
 export const loadRepos = () =>
     once<Repo[]>("endos:repos", async () => {
-        const url = shouldUseLocalApi
-            ? getApiUrl("/api/github-repos")
-            : `https://api.github.com/users/${encodeURIComponent(
-                  getGithubUsername(),
-              )}/repos?sort=pushed&per_page=30`;
+        const url = `https://api.github.com/users/${encodeURIComponent(
+            getGithubUsername(),
+        )}/repos?sort=pushed&per_page=30`;
 
         const response = await fetch(url, {
             headers: { Accept: "application/vnd.github+json" },
@@ -151,9 +149,8 @@ const safeImage = (images: LastFmImage[] | undefined): string | null => {
     return url && url.startsWith("https://") ? url : null;
 };
 
-// Production is a static nginx site with no API, so by default this calls
+// The site is static (self-hosted nginx) with no backend, so this calls
 // Last.fm straight from the browser with the VITE_ key (read-only public data).
-// If VITE_API_BASE_URL / VITE_USE_LOCAL_API is set it goes through that API.
 const lastFmUrl = () => {
     const key = import.meta.env.VITE_LASTFM_API_KEY;
     const user = import.meta.env.VITE_LASTFM_USERNAME;
@@ -169,9 +166,7 @@ const lastFmUrl = () => {
 };
 
 export const loadTrack = async (): Promise<Track | null> => {
-    const url = shouldUseLocalApi
-        ? getApiUrl("/api/lastfm/current-track")
-        : lastFmUrl();
+    const url = lastFmUrl();
 
     if (!url) {
         throw new Error(
@@ -182,11 +177,7 @@ export const loadTrack = async (): Promise<Track | null> => {
     const response = await fetch(url);
 
     if (!response.ok) {
-        throw new Error(
-            response.status === 503
-                ? "last.fm is not configured on the server"
-                : `music api returned ${response.status}`,
-        );
+        throw new Error(`last.fm returned ${response.status}`);
     }
 
     const body = (await response.json()) as {

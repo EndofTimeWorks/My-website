@@ -52,10 +52,6 @@ updates:
           - tailwindcss
           - postcss
           - autoprefixer
-      cloudflare:
-        patterns:
-          - wrangler
-          - "@cloudflare/*"
       ui-libs:
         patterns:
           - "@radix-ui/*"
@@ -95,8 +91,6 @@ updates:
           - tailwindcss
           - postcss
           - autoprefixer
-          - wrangler
-          - "@cloudflare/*"
           - "@radix-ui/*"
           - class-variance-authority
           - clsx
