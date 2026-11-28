@@ -2,10 +2,14 @@ import { LINKS } from "./catalog";
 import About from "./apps/About";
 import Music from "./apps/Music";
 import Projects from "./apps/Projects";
+import { useTheme } from "./theme";
 
 // The same content as the desktop apps, as an ordinary page: real headings,
 // landmarks and links, no windows or terminal.
-const PlainSite = () => (
+const PlainSite = () => {
+    const [theme, cycleTheme] = useTheme();
+
+    return (
     <div className="os-root os-plain">
         <header>
             <h1>endoftime.works</h1>
@@ -15,6 +19,9 @@ const PlainSite = () => (
                 <a href="#music">Music</a>
                 <a href="#elsewhere">Elsewhere</a>
                 <a href="/?view=desktop">Desktop view</a>
+                <button type="button" onClick={cycleTheme}>
+                    Theme: {theme}
+                </button>
             </nav>
         </header>
 
@@ -53,6 +60,7 @@ const PlainSite = () => (
             </section>
         </main>
     </div>
-);
+    );
+};
 
 export default PlainSite;

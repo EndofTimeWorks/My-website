@@ -43,7 +43,7 @@
     min-height: 100vh;
     padding: 24px 20px 56px;
     overflow: visible;
-    background: #fff;
+    background: var(--os-well);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 18px;
     line-height: 1.6;
@@ -66,7 +66,7 @@
     flex-wrap: wrap;
     gap: 6px 18px;
     padding-bottom: 12px;
-    border-bottom: 2px solid #000;
+    border-bottom: 2px solid var(--os-fg);
 }
 
 .os-plain main h2 {
@@ -80,9 +80,8 @@
     font-size: 1em;
 }
 
-/* "~/about.md" labels and the terminal tip are window chrome, not content */
-.os-plain .os-doc__kicker,
-.os-plain .os-doc__hint {
+/* "~/about.md" style labels are window chrome, not content */
+.os-plain .os-doc__kicker {
     display: none;
 }
 
@@ -107,4 +106,16 @@
 .os-plain .os-doc__list,
 .os-plain .os-repos {
     padding-left: 0;
+}
+
+/* the theme toggle in the plain nav looks like the links around it */
+.os-plain nav button {
+    padding: 0;
+    color: var(--os-link);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: 0;
+    cursor: pointer;
 }

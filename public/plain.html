@@ -3,6 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light dark" />
         <title>endoftime.works (plain)</title>
         <meta
             name="description"
@@ -39,7 +40,7 @@
                 margin: 0;
                 padding: 0 0 0.75rem;
                 list-style: none;
-                border-bottom: 2px solid #000;
+                border-bottom: 2px solid currentColor;
             }
             .skip {
                 position: absolute;
@@ -53,7 +54,16 @@
             footer {
                 margin-top: 2.5rem;
                 padding-top: 1rem;
-                border-top: 1px solid #000;
+                border-top: 1px solid currentColor;
+            }
+            @media (prefers-color-scheme: dark) {
+                body {
+                    background: #121212;
+                    color: #ececec;
+                }
+                a {
+                    color: #8ab4ff;
+                }
             }
         </style>
     </head>
