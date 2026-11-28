@@ -76,14 +76,15 @@ const Piece = ({
 };
 
 const Terminal = () => {
-    const nextId = useRef(0);
+    const nextId = useRef(WELCOME.length);
     const [rows, setRows] = useState<Row[]>(() =>
-        WELCOME.map((parts) => ({ id: nextId.current++, parts })),
+        WELCOME.map((parts, id) => ({ id, parts })),
     );
     const [value, setValue] = useState("");
     const [cwd, setCwd] = useState(HOME);
     const [busy, setBusy] = useState(false);
     const [options, setOptions] = useState<string[]>([]);
+    const [activeOption, setActiveOption] = useState(0);
 
     const history = useRef<string[]>([]);
     const cursor = useRef(-1);
@@ -176,6 +177,7 @@ const Terminal = () => {
             active.index = (active.index + (backwards ? -1 : 1) + n) % n;
             active.last = active.stem + active.options[active.index];
             changeValue(active.last);
+            setActiveOption(active.index);
             return;
         }
 
@@ -194,6 +196,7 @@ const Terminal = () => {
         const first = stem + found[0];
         cycle.current = { stem, options: found, index: 0, last: first };
         changeValue(first);
+        setActiveOption(0);
         setOptions(found);
     };
 
@@ -282,7 +285,7 @@ const Terminal = () => {
                         <span
                             key={option}
                             className={
-                                i === cycle.current?.index ? "is-active" : undefined
+                                i === activeOption ? "is-active" : undefined
                             }
                         >
                             {option}

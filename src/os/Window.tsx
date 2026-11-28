@@ -1,28 +1,13 @@
 import {
     Component,
     useRef,
-    useSyncExternalStore,
     type PointerEvent as ReactPointerEvent,
     type ReactNode,
 } from "react";
 import { Maximize2, Minimize2, Minus, X } from "lucide-react";
 import type { AppDef } from "./apps";
+import { useIsMobile } from "./useIsMobile";
 import { MIN_H, MIN_W, TASKBAR_H, useWm, type Rect } from "./wm";
-
-const MOBILE_QUERY = "(max-width: 720px)";
-
-const subscribeMobile = (notify: () => void) => {
-    const query = window.matchMedia(MOBILE_QUERY);
-    query.addEventListener("change", notify);
-    return () => query.removeEventListener("change", notify);
-};
-
-export const useIsMobile = () =>
-    useSyncExternalStore(
-        subscribeMobile,
-        () => window.matchMedia(MOBILE_QUERY).matches,
-        () => false,
-    );
 
 class AppBoundary extends Component<
     { children: ReactNode },
@@ -84,19 +69,21 @@ const Window = ({ app }: { app: AppDef }) => {
         });
     };
 
-    const onEdgeDown =
-        (edge: "e" | "s" | "se") => (event: ReactPointerEvent<HTMLElement>) => {
-            if (event.button !== 0 || !free) return;
-            event.stopPropagation();
-            focus(app.id);
-            begin(event, {
-                kind: "resize",
-                edge,
-                start: { x: win.x, y: win.y, w: win.w, h: win.h },
-                px: event.clientX,
-                py: event.clientY,
-            });
-        };
+    const edgeDown = (
+        edge: "e" | "s" | "se",
+        event: ReactPointerEvent<HTMLElement>,
+    ) => {
+        if (event.button !== 0 || !free) return;
+        event.stopPropagation();
+        focus(app.id);
+        begin(event, {
+            kind: "resize",
+            edge,
+            start: { x: win.x, y: win.y, w: win.w, h: win.h },
+            px: event.clientX,
+            py: event.clientY,
+        });
+    };
 
     const onMove = (event: ReactPointerEvent<HTMLElement>) => {
         const current = drag.current;
@@ -210,21 +197,21 @@ const Window = ({ app }: { app: AppDef }) => {
                 <>
                     <div
                         className="os-win__edge os-win__edge--e"
-                        onPointerDown={onEdgeDown("e")}
+                        onPointerDown={(event) => edgeDown("e", event)}
                         onPointerMove={onMove}
                         onPointerUp={endDrag}
                         onPointerCancel={endDrag}
                     />
                     <div
                         className="os-win__edge os-win__edge--s"
-                        onPointerDown={onEdgeDown("s")}
+                        onPointerDown={(event) => edgeDown("s", event)}
                         onPointerMove={onMove}
                         onPointerUp={endDrag}
                         onPointerCancel={endDrag}
                     />
                     <div
                         className="os-win__edge os-win__edge--se"
-                        onPointerDown={onEdgeDown("se")}
+                        onPointerDown={(event) => edgeDown("se", event)}
                         onPointerMove={onMove}
                         onPointerUp={endDrag}
                         onPointerCancel={endDrag}
