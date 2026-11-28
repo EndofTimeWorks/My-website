@@ -1,59 +1,41 @@
-import React from "react";
 import useGameStore from "../state/gameStore";
 
-export const Player: React.FC = () => {
+export const Player = () => {
     const player = useGameStore((state) => state.player);
-    const timePlayed = useGameStore((state) => state.timePlayed);
-    const isDamageFlashing = player.damageFlashUntil > timePlayed;
+    const time = useGameStore((state) => state.time);
+
+    const shielded = player.powerUps.some((u) => u.type === "SHIELD");
+    const blinking = player.invincibleUntil > time && !shielded;
 
     return (
         <div
-            className={`absolute ${player.isInvincible ? "animate-pulse" : ""} ${
-                isDamageFlashing ? "player-hit" : ""
-            }`}
-            style={{
-                left: `${player.position.x}%`,
-                top: `${player.position.y}%`,
-                transform: "translate(-50%, -50%)",
-            }}
+            className="fox-player"
+            style={{ transform: `translate3d(${player.pos.x}px, ${player.pos.y}px, 0)` }}
         >
-            {/* Fox body */}
-            <div className="relative w-16 h-16">
-                {/* Main body */}
-                <div className="absolute inset-0 bg-fox-orange rounded-full">
-                    {/* Face */}
-                    <div className="absolute inset-0">
-                        {/* Eyes */}
-                        <div className="absolute top-1/3 left-1/4 w-2 h-2 bg-dark-accent rounded-full" />
-                        <div className="absolute top-1/3 right-1/4 w-2 h-2 bg-dark-accent rounded-full" />
-
-                        {/* Nose */}
-                        <div className="absolute top-1/2 left-1/2 w-2 h-2 bg-dark-accent rounded-full transform -translate-x-1/2" />
-                    </div>
-
-                    {/* Ears */}
-                    <div className="absolute -top-4 -left-2 w-4 h-4 bg-fox-orange transform rotate-45" />
-                    <div className="absolute -top-4 -right-2 w-4 h-4 bg-fox-orange transform -rotate-45" />
-
-                    {/* Tail */}
-                    <div className="absolute -bottom-4 left-1/2 w-3 h-6 bg-fox-orange rounded-full transform -translate-x-1/2 origin-top animate-wag" />
-                </div>
-
-                {/* Power-up effects */}
-                {player.isInvincible && (
-                    <div className="absolute inset-0 rounded-full border-4 border-accent-neon animate-pulse" />
-                )}
-
-                {/* Health indicator */}
-                <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 w-12">
-                    <div className="w-full h-1 bg-background-secondary rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-red-500 transition-all duration-300"
-                            style={{ width: `${player.health}%` }}
-                        />
-                    </div>
-                </div>
-            </div>
+            {shielded && <span className="fox-player__shield" />}
+            <svg
+                className={`fox-player__sprite ${blinking ? "is-blinking" : ""}`}
+                viewBox="0 0 40 40"
+                width="40"
+                height="40"
+                style={{ transform: `scaleX(${player.facing})` }}
+                shapeRendering="crispEdges"
+                aria-hidden="true"
+            >
+                <polygon
+                    points="3,3 15,11 25,11 37,3 35,23 20,37 5,23"
+                    fill="#ff8c1a"
+                    stroke="#000"
+                    strokeWidth="2"
+                />
+                <polygon points="11,24 29,24 20,37" fill="#fff" stroke="#000" strokeWidth="1" />
+                <rect x="11" y="16" width="5" height="5" fill="#000" />
+                <rect x="24" y="16" width="5" height="5" fill="#000" />
+                <rect x="18" y="31" width="4" height="3" fill="#000" />
+            </svg>
+            <span className="fox-player__hp">
+                <span style={{ width: `${player.health}%` }} />
+            </span>
         </div>
     );
 };

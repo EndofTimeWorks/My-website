@@ -1,363 +1,432 @@
 import { create } from "zustand";
 import type {
     ActivePowerUp,
-    GameState,
-    Position,
     Collectible,
     Enemy,
+    EnemyType,
+    GameState,
+    PlayerState,
     PowerUp,
+    Popup,
+    Vec,
 } from "@/types/game";
 
-const BASE_PLAYER_SPEED = 45;
-const COLLISION_DISTANCE = 6;
-const POWER_UP_DURATION_MS = 5000;
-const DAMAGE_COOLDOWN_MS = 1500;
-const DAMAGE_FLASH_MS = 350;
-const PLAYFIELD_MIN = 10;
-const PLAYFIELD_MAX = 90;
-const ENEMY_EDGE_MIN = 4;
-const ENEMY_EDGE_MAX = 96;
+// Everything is in CSS pixels. Hitboxes are smaller than the sprites so a hit
+// always looks like a hit.
+export const PLAYER_R = 16;
+const ENEMY_R = 11;
+const ITEM_R = 14;
 
-const randomPlayfieldPosition = (): Position => ({
-    x: Math.random() * (PLAYFIELD_MAX - PLAYFIELD_MIN) + PLAYFIELD_MIN,
-    y: Math.random() * (PLAYFIELD_MAX - PLAYFIELD_MIN) + PLAYFIELD_MIN,
-});
+const PLAYER_SPEED = 300; // px/s
+const ACCEL = 14; // how fast velocity chases the input (1/s)
+const BOOST = 1.5;
+const DAMAGE = 20;
+const HIT_INVINCIBLE_MS = 1200;
+const HIT_FLASH_MS = 350;
+const KNOCKBACK = 520; // px/s, decays quickly
+const ENEMY_STUN_MS = 800;
+const POWER_MS = 5000;
+const GRACE_MS = 2200; // nothing chases you for the first couple of seconds
+const MARGIN = 36;
+const BEST_KEY = "fox-adventure-best";
 
-const createInitialPlayer = () => ({
-    position: { x: 50, y: 50 },
-    health: 100,
-    speed: BASE_PLAYER_SPEED,
-    powerUps: [],
-    isInvincible: false,
-    damageCooldownUntil: 0,
-    damageFlashUntil: 0,
-});
-
-const applyPlayerEffects = (
-    player: {
-        position: Position;
-        health: number;
-        speed: number;
-        powerUps: ActivePowerUp[];
-        isInvincible: boolean;
-        damageCooldownUntil: number;
-        damageFlashUntil: number;
-    },
-    now: number,
-) => {
-    const activePowerUps = player.powerUps.filter(
-        (powerUp) => powerUp.expiresAt > now,
-    );
-    const hasShield = activePowerUps.some((powerUp) => powerUp.type === "SHIELD");
-    const speedBoosts = activePowerUps.filter(
-        (powerUp) => powerUp.type === "SPEED",
-    ).length;
-
-    return {
-        ...player,
-        powerUps: activePowerUps,
-        speed: BASE_PLAYER_SPEED * Math.pow(1.5, speedBoosts),
-        isInvincible: hasShield || player.damageCooldownUntil > now,
-        damageFlashUntil:
-            player.damageFlashUntil > now ? player.damageFlashUntil : 0,
-    };
+const ENEMY_SPEED_MULT: Record<EnemyType, number> = {
+    WOLF: 1,
+    OWL: 1.15,
+    HUNTER: 0.7,
 };
 
-const createCollectible = (): Collectible => {
-    const isGem = Math.random() > 0.7;
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
+const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
 
-    return {
-        id: `collectible-${Date.now()}-${Math.random()}`,
-        type: isGem ? "GEM" : "STAR",
-        value: isGem ? 25 : 10,
-        position: randomPlayfieldPosition(),
-    };
-};
+let nextId = 0;
+const makeId = (prefix: string) => `${prefix}-${++nextId}`;
 
-const createEnemy = (level: number): Enemy => {
-    const side = Math.floor(Math.random() * 4);
-    let x: number, y: number;
-
-    switch (side) {
-        case 0:
-            x =
-                Math.random() * (ENEMY_EDGE_MAX - ENEMY_EDGE_MIN) +
-                ENEMY_EDGE_MIN;
-            y = ENEMY_EDGE_MIN;
-            break;
-        case 1:
-            x = ENEMY_EDGE_MAX;
-            y =
-                Math.random() * (ENEMY_EDGE_MAX - ENEMY_EDGE_MIN) +
-                ENEMY_EDGE_MIN;
-            break;
-        case 2:
-            x =
-                Math.random() * (ENEMY_EDGE_MAX - ENEMY_EDGE_MIN) +
-                ENEMY_EDGE_MIN;
-            y = ENEMY_EDGE_MAX;
-            break;
-        default:
-            x = ENEMY_EDGE_MIN;
-            y =
-                Math.random() * (ENEMY_EDGE_MAX - ENEMY_EDGE_MIN) +
-                ENEMY_EDGE_MIN;
-            break;
+const readBest = () => {
+    try {
+        return Number(localStorage.getItem(BEST_KEY)) || 0;
+    } catch {
+        return 0;
     }
+};
 
-    const enemyTypes: Array<"WOLF" | "OWL" | "HUNTER"> = [
-        "WOLF",
-        "OWL",
-        "HUNTER",
-    ];
+const writeBest = (value: number) => {
+    try {
+        localStorage.setItem(BEST_KEY, String(value));
+    } catch {
+        // best score is a nicety; ignore storage failures
+    }
+};
 
+const randomPoint = (arena: { w: number; h: number }, avoid: Vec, minDist: number): Vec => {
+    let point: Vec = { x: arena.w / 2, y: arena.h / 2 };
+    for (let i = 0; i < 12; i++) {
+        point = {
+            x: rand(MARGIN, Math.max(arena.w - MARGIN, MARGIN + 1)),
+            y: rand(MARGIN + 60, Math.max(arena.h - MARGIN, MARGIN + 61)),
+        };
+        if (dist(point, avoid) >= minDist) return point;
+    }
+    return point;
+};
+
+const edgePoint = (arena: { w: number; h: number }, avoid: Vec): Vec => {
+    let point: Vec = { x: -20, y: arena.h / 2 };
+    for (let i = 0; i < 12; i++) {
+        const side = Math.floor(Math.random() * 4);
+        point =
+            side === 0
+                ? { x: rand(0, arena.w), y: -20 }
+                : side === 1
+                  ? { x: arena.w + 20, y: rand(0, arena.h) }
+                  : side === 2
+                    ? { x: rand(0, arena.w), y: arena.h + 20 }
+                    : { x: -20, y: rand(0, arena.h) };
+        if (dist(point, avoid) >= 260) return point;
+    }
+    return point;
+};
+
+const createPlayer = (arena: { w: number; h: number }): PlayerState => ({
+    pos: { x: arena.w / 2, y: arena.h / 2 },
+    vel: { x: 0, y: 0 },
+    knock: { x: 0, y: 0 },
+    facing: 1,
+    health: 100,
+    invincibleUntil: 0,
+    flashUntil: 0,
+    powerUps: [],
+});
+
+const createCollectible = (arena: { w: number; h: number }, avoid: Vec): Collectible => {
+    const gem = Math.random() > 0.72;
     return {
-        id: `enemy-${Date.now()}-${Math.random()}`,
-        type: enemyTypes[Math.floor(Math.random() * enemyTypes.length)],
-        position: { x, y },
-        direction: { x: 0, y: 0 },
-        speed: 14 + Math.random() * 8 + level * 1.5,
+        id: makeId("c"),
+        type: gem ? "GEM" : "STAR",
+        value: gem ? 25 : 10,
+        pos: randomPoint(arena, avoid, 90),
     };
 };
 
-const createPowerUp = (): PowerUp => {
-    const types: Array<"SPEED" | "SHIELD"> = ["SPEED", "SHIELD"];
-
+const createEnemy = (arena: { w: number; h: number }, avoid: Vec, level: number): Enemy => {
+    const types: EnemyType[] = ["WOLF", "OWL", "HUNTER"];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const base = Math.min(95 + level * 9, 175);
     return {
-        id: `powerup-${Date.now()}-${Math.random()}`,
-        type: types[Math.floor(Math.random() * types.length)],
-        duration: POWER_UP_DURATION_MS,
-        position: randomPlayfieldPosition(),
+        id: makeId("e"),
+        type,
+        pos: edgePoint(arena, avoid),
+        speed: base * ENEMY_SPEED_MULT[type],
+        phase: rand(0, Math.PI * 2),
+        stunUntil: 0,
+        recoil: { x: 0, y: 0 },
     };
 };
+
+const createPowerUp = (arena: { w: number; h: number }, avoid: Vec): PowerUp => ({
+    id: makeId("p"),
+    type: Math.random() > 0.5 ? "SPEED" : "SHIELD",
+    pos: randomPoint(arena, avoid, 140),
+});
+
+const popup = (text: string, tone: Popup["tone"], pos: Vec, time: number): Popup => ({
+    id: makeId("t"),
+    text,
+    tone,
+    pos: { x: pos.x, y: pos.y - 28 },
+    expiresAt: time + 900,
+});
+
+const clampToArena = (pos: Vec, arena: { w: number; h: number }): Vec => ({
+    x: Math.min(Math.max(pos.x, PLAYER_R), Math.max(arena.w - PLAYER_R, PLAYER_R)),
+    y: Math.min(Math.max(pos.y, PLAYER_R), Math.max(arena.h - PLAYER_R, PLAYER_R)),
+});
+
+const DEFAULT_ARENA = { w: 1280, h: 720 };
 
 const useGameStore = create<GameState>((set, get) => ({
-    player: createInitialPlayer(),
+    arena: DEFAULT_ARENA,
+    player: createPlayer(DEFAULT_ARENA),
     enemies: [],
     collectibles: [],
     powerUps: [],
+    popups: [],
     score: 0,
     level: 1,
-    gameStatus: "MENU",
-    highScores: [0],
-    timePlayed: 0,
+    status: "MENU",
+    highScore: readBest(),
+    time: 0,
+    nextEnemyAt: 0,
+    nextCollectibleAt: 0,
+    nextPowerUpAt: 0,
 
-    movePlayer: (direction: Position, deltaSeconds: number) => {
-        const { player } = get();
-        const distance = player.speed * deltaSeconds;
-
+    setArena: (w, h) => {
+        const state = get();
+        if (state.arena.w === w && state.arena.h === h) return;
+        const arena = { w, h };
         set({
-            player: {
-                ...player,
-                position: {
-                    x: Math.max(
-                        2,
-                        Math.min(98, player.position.x + direction.x * distance),
-                    ),
-                    y: Math.max(
-                        2,
-                        Math.min(98, player.position.y + direction.y * distance),
-                    ),
-                },
-            },
+            arena,
+            player: { ...state.player, pos: clampToArena(state.player.pos, arena) },
+            collectibles: state.collectibles.map((c) => ({
+                ...c,
+                pos: clampToArena(c.pos, arena),
+            })),
+            powerUps: state.powerUps.map((p) => ({ ...p, pos: clampToArena(p.pos, arena) })),
         });
     },
 
-    updateEnemies: (deltaSeconds: number) => {
-        const { enemies, player } = get();
-        if (enemies.length === 0) return;
-
-        const updatedEnemies = enemies.map((enemy) => {
-            const dx = player.position.x - enemy.position.x;
-            const dy = player.position.y - enemy.position.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance === 0) return enemy;
-
-            const newDirection = {
-                x: dx / distance,
-                y: dy / distance,
-            };
-
-            return {
-                ...enemy,
-                direction: newDirection,
-                position: {
-                    x: Math.max(
-                        0,
-                        Math.min(
-                            100,
-                            enemy.position.x +
-                                newDirection.x * enemy.speed * deltaSeconds,
-                        ),
-                    ),
-                    y: Math.max(
-                        0,
-                        Math.min(
-                            100,
-                            enemy.position.y +
-                                newDirection.y * enemy.speed * deltaSeconds,
-                        ),
-                    ),
-                },
-            };
-        });
-
-        set({ enemies: updatedEnemies });
-    },
-
-    collectItem: (itemId: string) => {
-        const { collectibles, score } = get();
-        const item = collectibles.find((c) => c.id === itemId);
-        if (!item) return;
-
+    start: () => {
+        const { arena } = get();
+        const player = createPlayer(arena);
         set({
-            collectibles: collectibles.filter((c) => c.id !== itemId),
-            score: score + item.value,
-        });
-    },
-
-    takeDamage: (amount: number) => {
-        const { player, gameStatus, score, highScores, timePlayed } = get();
-        if (player.isInvincible) return;
-
-        const newHealth = Math.max(0, player.health - amount);
-        const isGameOver = newHealth <= 0;
-
-        set({
-            player: {
-                ...player,
-                health: newHealth,
-                isInvincible: true,
-                damageCooldownUntil: timePlayed + DAMAGE_COOLDOWN_MS,
-                damageFlashUntil: timePlayed + DAMAGE_FLASH_MS,
-            },
-            gameStatus: isGameOver ? "GAME_OVER" : gameStatus,
-            highScores: isGameOver
-                ? [...highScores, score].sort((a, b) => b - a).slice(0, 5)
-                : highScores,
-        });
-
-        if (!isGameOver) {
-            set({ player: applyPlayerEffects(get().player, timePlayed) });
-        }
-    },
-
-    activatePowerUp: (powerUpId: string) => {
-        const { player, powerUps, timePlayed } = get();
-        const powerUp = powerUps.find((p) => p.id === powerUpId);
-        if (!powerUp) return;
-        const activePowerUp: ActivePowerUp = {
-            ...powerUp,
-            expiresAt: timePlayed + powerUp.duration,
-        };
-
-        const updatedPlayer = applyPlayerEffects({
-            ...player,
-            powerUps: [...player.powerUps, activePowerUp],
-        }, timePlayed);
-
-        set({
-            player: updatedPlayer,
-            powerUps: powerUps.filter((p) => p.id !== powerUpId),
-        });
-
-    },
-
-    startNewGame: () =>
-        set({
-            player: createInitialPlayer(),
-            enemies: [createEnemy(1), createEnemy(1)],
-            collectibles: Array.from({ length: 5 }, createCollectible),
-            powerUps: [createPowerUp()],
+            player,
+            enemies: [],
+            collectibles: Array.from({ length: 5 }, () => createCollectible(arena, player.pos)),
+            powerUps: [],
+            popups: [],
             score: 0,
             level: 1,
-            gameStatus: "PLAYING",
-            timePlayed: 0,
-        }),
+            status: "PLAYING",
+            time: 0,
+            nextEnemyAt: GRACE_MS,
+            nextCollectibleAt: 2500,
+            nextPowerUpAt: 9000,
+        });
+    },
 
-    showMenu: () =>
+    showMenu: () => {
+        const { arena } = get();
         set({
-            player: createInitialPlayer(),
+            player: createPlayer(arena),
             enemies: [],
             collectibles: [],
             powerUps: [],
+            popups: [],
             score: 0,
             level: 1,
-            gameStatus: "MENU",
-            timePlayed: 0,
-        }),
-
-    pauseGame: () => set({ gameStatus: "PAUSED" }),
-    resumeGame: () => set({ gameStatus: "PLAYING" }),
-
-    spawnCollectible: () => {
-        const { collectibles } = get();
-        if (collectibles.length >= 10) return;
-
-        set({ collectibles: [...collectibles, createCollectible()] });
+            status: "MENU",
+            time: 0,
+        });
     },
 
-    spawnEnemy: () => {
-        const { enemies, level } = get();
-        const maxEnemies = Math.min(3 + level, 8);
-        if (enemies.length >= maxEnemies) return;
-
-        set({ enemies: [...enemies, createEnemy(level)] });
+    // Pausing zeroes movement so resuming never glides on stale velocity.
+    pause: () => {
+        const { status, player } = get();
+        if (status !== "PLAYING") return;
+        set({
+            status: "PAUSED",
+            player: { ...player, vel: { x: 0, y: 0 }, knock: { x: 0, y: 0 } },
+        });
     },
 
-    spawnPowerUp: () => {
-        const { powerUps } = get();
-        if (powerUps.length >= 2) return;
-
-        set({ powerUps: [...powerUps, createPowerUp()] });
+    resume: () => {
+        if (get().status === "PAUSED") set({ status: "PLAYING" });
     },
 
-    updateTimePlayed: (delta: number) => {
-        const { timePlayed, score, level, player } = get();
-        const newTime = timePlayed + delta;
+    // One update per frame, one store write per frame.
+    tick: (dtMs, input) => {
+        const s = get();
+        if (s.status !== "PLAYING") return;
 
-        const newLevel = Math.floor(score / 100) + 1;
+        const sec = dtMs / 1000;
+        const time = s.time + dtMs;
+        const { arena } = s;
+        const p = s.player;
+
+        // --- player movement: pixels, same speed in every direction
+        let dir = input.dir;
+        if (input.target && dir.x === 0 && dir.y === 0) {
+            const dx = input.target.x - p.pos.x;
+            const dy = input.target.y - p.pos.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 10) dir = { x: dx / d, y: dy / d };
+        }
+
+        const powerUps: ActivePowerUp[] = p.powerUps.filter((u) => u.expiresAt > time);
+        const boost = powerUps.some((u) => u.type === "SPEED") ? BOOST : 1;
+        const shield = powerUps.some((u) => u.type === "SHIELD");
+
+        const follow = Math.min(1, ACCEL * sec);
+        const vel = {
+            x: p.vel.x + (dir.x * PLAYER_SPEED * boost - p.vel.x) * follow,
+            y: p.vel.y + (dir.y * PLAYER_SPEED * boost - p.vel.y) * follow,
+        };
+        const knockDecay = Math.max(0, 1 - 8 * sec);
+        let knock = { x: p.knock.x * knockDecay, y: p.knock.y * knockDecay };
+
+        const pos = clampToArena(
+            { x: p.pos.x + (vel.x + knock.x) * sec, y: p.pos.y + (vel.y + knock.y) * sec },
+            arena,
+        );
+        const facing: 1 | -1 = Math.abs(vel.x) > 25 ? (vel.x > 0 ? 1 : -1) : p.facing;
+
+        // --- enemies
+        let enemies = s.enemies.map((e): Enemy => {
+            if (e.stunUntil > time) {
+                const slide = Math.max(0, 1 - 6 * sec);
+                return {
+                    ...e,
+                    pos: { x: e.pos.x + e.recoil.x * sec, y: e.pos.y + e.recoil.y * sec },
+                    recoil: { x: e.recoil.x * slide, y: e.recoil.y * slide },
+                };
+            }
+
+            let tx = pos.x;
+            let ty = pos.y;
+            if (e.type === "HUNTER") {
+                tx += vel.x * 0.5;
+                ty += vel.y * 0.5;
+            }
+            const dx = tx - e.pos.x;
+            const dy = ty - e.pos.y;
+            const d = Math.hypot(dx, dy) || 1;
+            let ux = dx / d;
+            let uy = dy / d;
+            if (e.type === "OWL") {
+                const weave = Math.sin(time / 350 + e.phase) * 0.9;
+                const wx = ux - uy * weave;
+                const wy = uy + ux * weave;
+                const wl = Math.hypot(wx, wy) || 1;
+                ux = wx / wl;
+                uy = wy / wl;
+            }
+            return { ...e, pos: { x: e.pos.x + ux * e.speed * sec, y: e.pos.y + uy * e.speed * sec } };
+        });
+
+        // enemies shouldn't pile into a single dot
+        for (let i = 0; i < enemies.length; i++) {
+            for (let j = i + 1; j < enemies.length; j++) {
+                const a = enemies[i];
+                const b = enemies[j];
+                const dx = b.pos.x - a.pos.x;
+                const dy = b.pos.y - a.pos.y;
+                const d = Math.hypot(dx, dy);
+                const min = ENEMY_R * 2;
+                if (d > 0 && d < min) {
+                    const push = (min - d) / 2;
+                    const nx = (dx / d) * push;
+                    const ny = (dy / d) * push;
+                    enemies[i] = { ...a, pos: { x: a.pos.x - nx, y: a.pos.y - ny } };
+                    enemies[j] = { ...b, pos: { x: b.pos.x + nx, y: b.pos.y + ny } };
+                }
+            }
+        }
+
+        // --- contact
+        let health = p.health;
+        let invincibleUntil = p.invincibleUntil;
+        let flashUntil = p.flashUntil;
+        let popups = s.popups.filter((t) => t.expiresAt > time);
+        const invincible = shield || invincibleUntil > time;
+        let hit = false;
+
+        enemies = enemies.map((e) => {
+            if (e.stunUntil > time || dist(pos, e.pos) >= PLAYER_R + ENEMY_R) return e;
+            const dx = pos.x - e.pos.x;
+            const dy = pos.y - e.pos.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const ux = dx / d;
+            const uy = dy / d;
+
+            if (!invincible && !hit) {
+                hit = true;
+                health = Math.max(0, health - DAMAGE);
+                invincibleUntil = time + HIT_INVINCIBLE_MS;
+                flashUntil = time + HIT_FLASH_MS;
+                knock = { x: ux * KNOCKBACK, y: uy * KNOCKBACK };
+                popups = [...popups, popup(`-${DAMAGE}`, "bad", pos, time)];
+            }
+            // the enemy backs off either way, so contact never repeats instantly
+            return {
+                ...e,
+                stunUntil: time + ENEMY_STUN_MS,
+                recoil: { x: -ux * 260, y: -uy * 260 },
+            };
+        });
+
+        // --- pickups
+        let score = s.score;
+        let collectibles = s.collectibles;
+        const picked = collectibles.filter((c) => dist(pos, c.pos) < PLAYER_R + ITEM_R);
+        if (picked.length) {
+            collectibles = collectibles.filter((c) => !picked.includes(c));
+            for (const c of picked) {
+                score += c.value;
+                if (c.type === "GEM") health = Math.min(100, health + 8);
+                popups = [...popups, popup(`+${c.value}`, "good", c.pos, time)];
+            }
+        }
+
+        let field = s.powerUps;
+        let active = powerUps;
+        const grabbed = field.filter((u) => dist(pos, u.pos) < PLAYER_R + ITEM_R + 4);
+        if (grabbed.length) {
+            field = field.filter((u) => !grabbed.includes(u));
+            for (const u of grabbed) {
+                active = [
+                    ...active.filter((a) => a.type !== u.type),
+                    { type: u.type, expiresAt: time + POWER_MS },
+                ];
+                popups = [
+                    ...popups,
+                    popup(u.type === "SHIELD" ? "SHIELD" : "SPEED", "info", u.pos, time),
+                ];
+            }
+        }
+
+        // --- level + game over
+        const level = Math.max(s.level, Math.floor(score / 100) + 1);
+        if (level > s.level) popups = [...popups, popup(`LEVEL ${level}`, "info", pos, time)];
+
+        const over = health <= 0;
+        const highScore = over && score > s.highScore ? score : s.highScore;
+        if (over && highScore !== s.highScore) writeBest(highScore);
+
+        // --- spawning (game time, so pausing never skips or stacks spawns)
+        let nextEnemyAt = s.nextEnemyAt;
+        let nextCollectibleAt = s.nextCollectibleAt;
+        let nextPowerUpAt = s.nextPowerUpAt;
+
+        if (time >= nextEnemyAt) {
+            if (enemies.length < Math.min(1 + level, 6)) {
+                enemies = [...enemies, createEnemy(arena, pos, level)];
+            }
+            nextEnemyAt = time + Math.max(2200, 5200 - level * 350);
+        }
+        if (time >= nextCollectibleAt) {
+            if (collectibles.length < 8) {
+                collectibles = [...collectibles, createCollectible(arena, pos)];
+            }
+            nextCollectibleAt = time + (collectibles.length < 4 ? 900 : 2600);
+        }
+        if (time >= nextPowerUpAt) {
+            if (field.length < 1) field = [...field, createPowerUp(arena, pos)];
+            nextPowerUpAt = time + 11000;
+        }
 
         set({
-            player: applyPlayerEffects(player, newTime),
-            timePlayed: newTime,
-            level: Math.max(level, newLevel),
-        });
-    },
-
-    checkCollisions: () => {
-        const { player, enemies, collectibles, powerUps } = get();
-        const store = get();
-
-        enemies.forEach((enemy) => {
-            const dx = player.position.x - enemy.position.x;
-            const dy = player.position.y - enemy.position.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < COLLISION_DISTANCE) {
-                store.takeDamage(20);
-            }
-        });
-
-        collectibles.forEach((collectible) => {
-            const dx = player.position.x - collectible.position.x;
-            const dy = player.position.y - collectible.position.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < COLLISION_DISTANCE) {
-                store.collectItem(collectible.id);
-            }
-        });
-
-        powerUps.forEach((powerUp) => {
-            const dx = player.position.x - powerUp.position.x;
-            const dy = player.position.y - powerUp.position.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < COLLISION_DISTANCE) {
-                store.activatePowerUp(powerUp.id);
-            }
+            time,
+            player: {
+                pos,
+                vel,
+                knock,
+                facing,
+                health,
+                invincibleUntil,
+                flashUntil,
+                powerUps: active,
+            },
+            enemies,
+            collectibles,
+            powerUps: field,
+            popups,
+            score,
+            level,
+            highScore,
+            status: over ? "GAME_OVER" : "PLAYING",
+            nextEnemyAt,
+            nextCollectibleAt,
+            nextPowerUpAt,
         });
     },
 }));

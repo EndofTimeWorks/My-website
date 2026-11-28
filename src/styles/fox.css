@@ -1,0 +1,369 @@
+/* Fox Adventure. Same flat desktop look: VGA colours, hard edges, bevels. */
+
+.fox {
+    position: fixed;
+    inset: 0;
+    z-index: 50000; /* above the taskbar and every window */
+    overflow: hidden;
+    color: #fff;
+    background: #000;
+    font-family:
+        ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo,
+        Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.fox__world {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    background-color: #06061a;
+    background-image:
+        linear-gradient(rgba(85, 85, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(85, 85, 255, 0.14) 1px, transparent 1px);
+    background-size: 48px 48px;
+}
+
+/* ---------- entities (positioned by transform, sized by margin) ---------- */
+
+.fox-ent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    color: #000;
+    border: 2px solid #000;
+    will-change: transform;
+}
+
+.fox-ent--item {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+}
+
+.fox-ent--star {
+    background: #ffff55;
+}
+
+.fox-ent--gem {
+    background: #55ffff;
+}
+
+.fox-ent--power {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    border-width: 3px;
+}
+
+.fox-ent--speed {
+    background: #ffff55;
+}
+
+.fox-ent--shield {
+    color: #fff;
+    background: #5555ff;
+}
+
+.fox-ent--enemy {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    color: #fff;
+}
+
+.fox-ent--wolf {
+    background: #aa0000;
+}
+
+.fox-ent--owl {
+    background: #aa5500;
+}
+
+.fox-ent--hunter {
+    background: #555;
+}
+
+.fox-ent--enemy.is-stunned {
+    opacity: 0.45;
+}
+
+.fox-bob {
+    display: grid;
+    animation: fox-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes fox-bob {
+    50% {
+        transform: translateY(-2px);
+    }
+}
+
+/* ---------- player ---------- */
+
+.fox-player {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    will-change: transform;
+}
+
+.fox-player__sprite {
+    display: block;
+}
+
+.fox-player__sprite.is-blinking {
+    animation: fox-blink 0.16s steps(1) infinite;
+}
+
+@keyframes fox-blink {
+    50% {
+        opacity: 0.2;
+    }
+}
+
+.fox-player__shield {
+    position: absolute;
+    inset: -8px;
+    border: 2px dashed #5555ff;
+    border-radius: 50%;
+}
+
+.fox-player__hp {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    bottom: -9px;
+    height: 4px;
+    background: #000;
+}
+
+.fox-player__hp > span {
+    display: block;
+    height: 100%;
+    background: #ff5555;
+}
+
+/* ---------- floating text ---------- */
+
+.fox-pop-pos {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+}
+
+.fox-pop {
+    display: block;
+    transform: translate(-50%, 0);
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #000;
+    white-space: nowrap;
+    animation: fox-pop 0.9s steps(9) forwards;
+}
+
+.fox-pop--good {
+    color: #55ff55;
+}
+
+.fox-pop--bad {
+    color: #ff5555;
+}
+
+.fox-pop--info {
+    color: #ffff55;
+}
+
+@keyframes fox-pop {
+    from {
+        transform: translate(-50%, 0);
+        opacity: 1;
+    }
+    to {
+        transform: translate(-50%, -26px);
+        opacity: 0;
+    }
+}
+
+/* ---------- HUD ---------- */
+
+.fox-hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.fox-hud__col {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+}
+
+.fox-hud__col--right {
+    justify-items: end;
+}
+
+.fox-hud__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fox-panel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    color: #000;
+    background: #c0c0c0;
+    box-shadow:
+        inset 1px 1px 0 #fff,
+        inset -1px -1px 0 #808080,
+        0 0 0 1px #000;
+}
+
+.fox-health__bar {
+    width: 120px;
+    height: 12px;
+    background: #000;
+    box-shadow: inset 1px 1px 0 #808080;
+}
+
+.fox-health__bar > span {
+    display: block;
+    height: 100%;
+    background: #ff5555;
+}
+
+.fox-score {
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+}
+
+.fox-score span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ---------- dialogs ---------- */
+
+.fox-backdrop {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.fox-dialog {
+    width: min(100%, 420px);
+    padding: 3px;
+    color: #000;
+    background: #c0c0c0;
+    box-shadow:
+        inset 1px 1px 0 #fff,
+        inset -1px -1px 0 #808080,
+        0 0 0 1px #000,
+        5px 5px 0 #000;
+}
+
+.fox-dialog__bar {
+    height: 24px;
+    padding: 0 6px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 24px;
+    background: linear-gradient(90deg, #000080, #1084d0);
+    text-shadow: 1px 1px 0 #000;
+}
+
+.fox-dialog__body {
+    display: grid;
+    gap: 12px;
+    margin-top: 3px;
+    padding: 16px;
+    background: #fff;
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #fff,
+        0 0 0 1px #000;
+}
+
+.fox-dialog__body p {
+    margin: 0;
+}
+
+.fox-dialog__body ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+    color: #555;
+}
+
+.fox-dialog__big {
+    font-size: 40px;
+    font-weight: 700;
+    color: #000080;
+}
+
+.fox-dialog__row {
+    display: flex;
+    gap: 8px;
+}
+
+.fox-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 16px;
+    color: #000;
+    font: inherit;
+    background: #c0c0c0;
+    border: 0;
+    box-shadow:
+        inset 1px 1px 0 #fff,
+        inset -1px -1px 0 #808080,
+        0 0 0 1px #000;
+    cursor: pointer;
+}
+
+.fox-btn:active {
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #fff,
+        0 0 0 1px #000;
+}
+
+.fox-btn:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fox-bob,
+    .fox-player__sprite.is-blinking {
+        animation: none;
+    }
+}
