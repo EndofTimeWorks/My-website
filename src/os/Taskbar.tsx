@@ -116,10 +116,7 @@ const Taskbar = () => {
                     aria-haspopup="true"
                     onClick={() => setMenu((open) => !open)}
                 >
-                    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M1 2l4 4h6l4-4v8l-7 5-7-5z" fill="currentColor" />
-                    </svg>
-                    <span>EndOS</span>
+                    <span>endOS</span>
                 </button>
 
                 <div className="os-tasks">

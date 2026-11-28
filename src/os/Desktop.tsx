@@ -43,17 +43,6 @@ const icons = [
     },
 ];
 
-const Fox = () => (
-    <svg className="os-fox" viewBox="0 0 200 200" aria-hidden="true">
-        <path
-            className="head"
-            d="M18 26 L72 70 L128 70 L182 26 L172 124 L100 188 L28 124 Z"
-        />
-        <path className="visor" d="M42 102 L158 102 L148 124 L52 124 Z" />
-        <path className="nose" d="M92 160 L108 160 L100 172 Z" />
-    </svg>
-);
-
 const Desktop = () => {
     const wins = useWm((state) => state.wins);
     const gameActive = useWm((state) => state.gameActive);
@@ -90,11 +79,7 @@ const Desktop = () => {
     return (
         <div className="os-root">
             <div className="os-wall" onPointerDown={() => setSelected(null)}>
-                <Fox />
-                <div className="os-brand">
-                    <strong>endoftime.works</strong>
-                    EndOS 1.0
-                </div>
+                <span className="os-ver">endoftime.works &middot; EndOS 1.0</span>
             </div>
 
             <div className="os-icons">
