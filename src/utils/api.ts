@@ -9,4 +9,4 @@ export const getApiUrl = (path: string) => {
 };
 
 export const getGithubUsername = () =>
-    import.meta.env.VITE_GITHUB_USERNAME?.trim() || "System-End";
+    import.meta.env.VITE_GITHUB_USERNAME?.trim() || "EndofTimeWorks";
