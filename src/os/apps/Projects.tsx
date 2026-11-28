@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, Star } from "lucide-react";
 import { loadRepos, type Repo } from "../data";
 
@@ -6,13 +6,24 @@ const Projects = () => {
     const [repos, setRepos] = useState<Repo[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const load = useCallback(() => {
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        let alive = true;
+        loadRepos().then(
+            (next) => alive && setRepos(next),
+            (err: Error) => alive && setError(err.message),
+        );
+        return () => {
+            alive = false;
+        };
+    }, [attempt]);
+
+    const retry = () => {
         setRepos(null);
         setError(null);
-        loadRepos().then(setRepos, (err: Error) => setError(err.message));
-    }, []);
-
-    useEffect(load, [load]);
+        setAttempt((n) => n + 1);
+    };
 
     return (
         <div className="os-doc">
@@ -21,7 +32,7 @@ const Projects = () => {
             {error && (
                 <div className="os-note os-note--err" role="alert">
                     couldn&apos;t load repos: {error}
-                    <button type="button" onClick={load}>
+                    <button type="button" onClick={retry}>
                         <RefreshCw size={13} /> retry
                     </button>
                 </div>
