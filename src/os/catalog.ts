@@ -94,5 +94,4 @@ export const GAME = {
     id: "game",
     title: "fox parkour",
     icon: Gamepad2,
-    blurb: "also: ↑↑↓↓←→←→ b a",
 } as const;

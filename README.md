@@ -1,7 +1,7 @@
 # Personal Website
 
 endoftime.works: a small desktop OS in the browser ("EndOS"). A real terminal,
-windowed apps (about, projects, music), a cute little parkour game (Konami code or `game`), and
+windowed apps (about, projects, music), a cute little parkour game, and
 a link out to the separate blog.
 
 ## Stack

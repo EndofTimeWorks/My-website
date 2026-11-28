@@ -9,6 +9,7 @@
     --os-well: #fff; /* sunken content area */
     --os-hi: #fff; /* bevel light edge */
     --os-lo: #808080; /* bevel dark edge */
+    --os-line: #808080; /* plain borders, kept visible in dark mode */
     --os-fg: #000;
     --os-dim: #484848;
     --os-vio: #000080; /* selection / focused title, navy */
@@ -30,7 +31,60 @@
     font-size: 13px;
     line-height: 1.5;
     color-scheme: light;
-    scrollbar-color: var(--os-lo) var(--os-face);
+    scrollbar-color: var(--os-line) var(--os-face);
+}
+
+/* ---------- dark mode ----------
+   Follows the system setting. data-theme="dark" or "light" on <html> (set by
+   the theme toggle) overrides it. The two palettes below are identical. */
+
+:root[data-theme="dark"] .os-root {
+    --os-desk: #0f3f3f;
+    --os-face: #2f2f2f;
+    --os-well: #141414;
+    --os-hi: #606060;
+    --os-lo: #0a0a0a;
+    --os-line: #6a6a6a;
+    --os-fg: #ececec;
+    --os-dim: #b4b4b4;
+    --os-vio: #2020a0;
+    --os-mag: #8ab4ff;
+    --os-link: #8ab4ff;
+    --os-ok: #7ee07e;
+    --os-err: #ff8f8f;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .os-root {
+        --os-desk: #0f3f3f;
+        --os-face: #2f2f2f;
+        --os-well: #141414;
+        --os-hi: #606060;
+        --os-lo: #0a0a0a;
+        --os-line: #6a6a6a;
+        --os-fg: #ececec;
+        --os-dim: #b4b4b4;
+        --os-vio: #2020a0;
+        --os-mag: #8ab4ff;
+        --os-link: #8ab4ff;
+        --os-ok: #7ee07e;
+        --os-err: #ff8f8f;
+        color-scheme: dark;
+    }
+}
+
+/* inactive window title bar (the light one is hard-coded gray) */
+:root[data-theme="dark"] .os-win:not(.is-focused) .os-win__bar {
+    background: #3a3a3a;
+    color: #a8a8a8;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .os-win:not(.is-focused) .os-win__bar {
+        background: #3a3a3a;
+        color: #a8a8a8;
+    }
 }
 
 .os-root *:focus-visible {
@@ -571,13 +625,6 @@
     color: var(--os-mag);
 }
 
-.os-doc__hint {
-    margin: 0;
-    padding: 8px 10px;
-    color: var(--os-dim);
-    border: 1px dashed var(--os-lo);
-}
-
 .os-doc code {
     padding: 0 4px;
     color: #fff;
@@ -595,7 +642,7 @@
     gap: 12px;
     margin-bottom: 12px;
     padding: 8px 10px;
-    border: 1px solid var(--os-lo);
+    border: 1px solid var(--os-line);
 }
 
 .os-note--err {
@@ -636,7 +683,7 @@
 
 .os-repos li {
     padding: 8px 10px;
-    border: 1px solid var(--os-lo);
+    border: 1px solid var(--os-line);
 }
 
 .os-repos li:hover {
@@ -677,7 +724,7 @@
     align-items: center;
     margin-bottom: 16px;
     padding: 10px;
-    border: 1px solid var(--os-lo);
+    border: 1px solid var(--os-line);
 }
 
 .os-track img,
@@ -687,7 +734,7 @@
     flex: none;
     object-fit: cover;
     border: 1px solid #000;
-    box-shadow: 3px 3px 0 var(--os-lo);
+    box-shadow: 3px 3px 0 var(--os-line);
 }
 
 .os-track__art {

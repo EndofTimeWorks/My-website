@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Power } from "lucide-react";
+import { Power, SunMoon } from "lucide-react";
 import { APP_DEFS } from "./apps";
 import { GAME, LINKS } from "./catalog";
 import { launch, launchApp } from "./launch";
+import { useTheme } from "./theme";
 import { BOOT_KEY } from "./terminal/commands";
 import { useWm } from "./wm";
 
@@ -23,6 +24,7 @@ const Taskbar = () => {
     const [menu, setMenu] = useState(false);
     const root = useRef<HTMLDivElement>(null);
     const clock = useClock();
+    const [theme, cycleTheme] = useTheme();
 
     useEffect(() => {
         if (!menu) return;
@@ -95,6 +97,11 @@ const Taskbar = () => {
                     ))}
 
                     <h2>system</h2>
+                    <button type="button" onClick={cycleTheme}>
+                        <SunMoon size={16} aria-hidden="true" />
+                        theme
+                        <small>{theme}</small>
+                    </button>
                     <button
                         type="button"
                         onClick={() => {
