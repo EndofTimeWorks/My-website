@@ -1,0 +1,121 @@
+/* Fox Parkour overlay. Same flat bevelled look as the desktop. */
+
+.pk {
+    position: fixed;
+    inset: 0;
+    z-index: 50000; /* above the taskbar and every window */
+    color: #000;
+    background: #008080;
+    font-family:
+        ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo,
+        Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.pk__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    image-rendering: pixelated;
+}
+
+.pk-backdrop {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.pk-dialog {
+    width: min(100%, 400px);
+    padding: 3px;
+    background: #c0c0c0;
+    box-shadow:
+        inset 1px 1px 0 #fff,
+        inset -1px -1px 0 #808080,
+        0 0 0 1px #000,
+        5px 5px 0 #000;
+}
+
+.pk-dialog__bar {
+    height: 24px;
+    padding: 0 6px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 24px;
+    background: linear-gradient(90deg, #000080, #1084d0);
+    text-shadow: 1px 1px 0 #000;
+}
+
+.pk-dialog__body {
+    display: grid;
+    gap: 12px;
+    margin-top: 3px;
+    padding: 16px;
+    background: #fff;
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #fff,
+        0 0 0 1px #000;
+}
+
+.pk-dialog__body p {
+    margin: 0;
+}
+
+.pk-dialog__body ul {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding-left: 18px;
+    color: #555;
+}
+
+.pk-big {
+    color: #000080;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.pk-row {
+    display: flex;
+    gap: 8px;
+}
+
+.pk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 16px;
+    color: #000;
+    font: inherit;
+    background: #c0c0c0;
+    border: 0;
+    box-shadow:
+        inset 1px 1px 0 #fff,
+        inset -1px -1px 0 #808080,
+        0 0 0 1px #000;
+    cursor: pointer;
+}
+
+.pk-btn:active {
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #fff,
+        0 0 0 1px #000;
+}
+
+.pk-btn:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -4px;
+}

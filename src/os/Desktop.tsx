@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import FoxGame from "@/games/fox-adventure/components/FoxGame";
+import FoxParkour from "@/games/fox-parkour/FoxParkour";
 import { APP_DEFS } from "./apps";
 import { GAME, LINKS } from "./catalog";
 import { launch, launchApp } from "./launch";
@@ -111,7 +111,7 @@ const Desktop = () => {
 
             {gameActive && (
                 <>
-                    <FoxGame />
+                    <FoxParkour />
                     <button
                         type="button"
                         className="os-exit-game"
