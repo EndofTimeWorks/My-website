@@ -1,4 +1,4 @@
-fetch("https://api.github.com/users/System-End/repos?sort=updated&per_page=12", {
+fetch("https://api.github.com/users/EndofTimeWorks/repos?sort=updated&per_page=12", {
     headers: {
         Accept: "application/vnd.github+json",
     },

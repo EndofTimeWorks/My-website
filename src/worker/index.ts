@@ -28,7 +28,7 @@ router.get("/api/health", () => ({
 }));
 
 router.get("/api/github-repos", async (_request, env: Env) => {
-    const username = env.GITHUB_USERNAME ?? "System-End";
+    const username = env.GITHUB_USERNAME ?? "EndofTimeWorks";
     const reposResponse = await fetch(
         `https://api.github.com/users/${username}/repos?sort=updated&per_page=12`,
         {
