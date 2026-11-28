@@ -1,35 +1,39 @@
 # Personal Website
 
-React + TypeScript personal site with a fox-themed UI, a small projects feed, music status, and static-friendly self-hosting defaults.
+endoftime.works: a small desktop OS in the browser ("EndOS"). A real terminal,
+windowed apps (about, projects, music), a cute little parkour game (Konami code or `game`), and
+a link out to the separate blog.
 
 ## Stack
 
 - React 19
 - Vite
 - TypeScript
-- Zustand
+- Zustand (window manager state)
 
-## Routes
+## Layout
 
-- `/` - about page
-- `/projects` - GitHub repositories
+- `src/os/` - desktop shell: window manager (`wm.ts`), windows, taskbar, boot screen
+- `src/os/apps/` - terminal, about, projects, music
+- `src/os/terminal/` - virtual filesystem and command table
+- `src/os/data.ts` - GitHub / Last.fm / blog index loaders (browser-side, cached)
+- `src/games/fox-parkour/` - the game overlay (`sim.ts` is pure and unit-tested)
+
+`/projects`, `/about`, `/music` open the matching window on load. `?skipBoot=true`
+skips the boot screen.
+
+The terminal's `blog` command reads `https://blog.endoftime.works/posts.json`, so
+that origin must allow CORS from `https://endoftime.works`.
+
 ## Environment
 
 Copy `.env.example` to `.env` and fill in what you need.
 
-Frontend/static variables:
+All variables are read in the browser at build time:
 
 - `VITE_LASTFM_API_KEY`
 - `VITE_LASTFM_USERNAME`
 - `VITE_GITHUB_USERNAME`
-- `VITE_API_BASE_URL`
-- `VITE_USE_LOCAL_API`
-
-Local worker dev variables:
-
-- `LASTFM_API_KEY`
-- `LASTFM_USERNAME`
-- `GITHUB_USERNAME`
 
 ## Development
 
@@ -39,16 +43,10 @@ Install dependencies:
 pnpm install
 ```
 
-Run the frontend with the local API worker:
+Run the dev server:
 
 ```bash
 pnpm dev
-```
-
-Run only the static frontend:
-
-```bash
-pnpm dev:frontend
 ```
 
 Run checks:
@@ -62,4 +60,4 @@ pnpm build
 ## Notes
 
 - The nginx deployment can serve `dist/` as plain static files.
-- The worker entrypoint is for local API testing. Put real worker values in `.dev.vars` or an uncommitted `.env`.
+- There is no backend. Last.fm and GitHub are called from the browser, so the Last.fm key ends up in the public bundle (it only reads public listening data).

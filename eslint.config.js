@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import eslintConfigPrettier from "eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", ".unused", ".wrangler"] },
+  { ignores: ["dist", "node_modules", ".unused"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
