@@ -17,19 +17,11 @@ React + TypeScript personal site with a fox-themed UI, a small projects feed, mu
 
 Copy `.env.example` to `.env` and fill in what you need.
 
-Frontend/static variables:
+All variables are read in the browser at build time:
 
 - `VITE_LASTFM_API_KEY`
 - `VITE_LASTFM_USERNAME`
 - `VITE_GITHUB_USERNAME`
-- `VITE_API_BASE_URL`
-- `VITE_USE_LOCAL_API`
-
-Local worker dev variables:
-
-- `LASTFM_API_KEY`
-- `LASTFM_USERNAME`
-- `GITHUB_USERNAME`
 
 ## Development
 
@@ -39,16 +31,10 @@ Install dependencies:
 pnpm install
 ```
 
-Run the frontend with the local API worker:
+Run the dev server:
 
 ```bash
 pnpm dev
-```
-
-Run only the static frontend:
-
-```bash
-pnpm dev:frontend
 ```
 
 Run checks:
@@ -62,4 +48,4 @@ pnpm build
 ## Notes
 
 - The nginx deployment can serve `dist/` as plain static files.
-- The worker entrypoint is for local API testing. Put real worker values in `.dev.vars` or an uncommitted `.env`.
+- There is no backend. Last.fm and GitHub are called from the browser, so the Last.fm key ends up in the public bundle (it only reads public listening data).

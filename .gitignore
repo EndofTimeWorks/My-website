@@ -40,9 +40,5 @@ lerna-debug.log*
 # TypeScript
 *.tsbuildinfo
 
-# Cloudflare
-.wrangler
-.dev.vars*
-.prod.vars*
 AGENTS.md
 deploy.sh
