@@ -141,6 +141,8 @@ const Window = ({ app }: { app: AppDef }) => {
             }`}
             style={style}
             role="dialog"
+            data-win={app.id}
+            tabIndex={-1}
             aria-label={app.title}
             aria-hidden={win.minimized}
             onPointerDownCapture={() => focus(app.id)}

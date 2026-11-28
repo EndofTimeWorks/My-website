@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import FoxParkour from "@/games/fox-parkour/FoxParkour";
 import { APP_DEFS } from "./apps";
 import { GAME, LINKS } from "./catalog";
@@ -25,7 +26,15 @@ const KONAMI = [
 const singleTap = () =>
     window.matchMedia("(pointer: coarse), (max-width: 720px)").matches;
 
-const icons = [
+interface DesktopIcon {
+    id: string;
+    title: string;
+    Icon: LucideIcon;
+    run?: () => void;
+    href?: string;
+}
+
+const icons: DesktopIcon[] = [
     ...APP_DEFS.map((app) => ({
         id: app.id,
         title: app.title,
@@ -36,7 +45,7 @@ const icons = [
         id: link.id,
         title: link.title,
         Icon: link.icon,
-        run: () => launch(link.id),
+        href: link.href,
     })),
     {
         id: GAME.id,
@@ -81,26 +90,48 @@ const Desktop = () => {
 
     return (
         <div className="os-root">
+            <a className="os-skip" href="/?view=plain">
+                switch to plain view
+            </a>
+            <h1 className="os-sr">endoftime.works desktop</h1>
+
             <div className="os-wall" onPointerDown={() => setSelected(null)}>
                 <span className="os-ver">endoftime.works &middot; EndOS 1.0</span>
             </div>
 
             <div className="os-icons">
-                {icons.map(({ id, title, Icon, run }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        className={`os-icon ${selected === id ? "is-selected" : ""}`}
-                        onClick={() => (singleTap() ? run() : setSelected(id))}
-                        onDoubleClick={run}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") run();
-                        }}
-                    >
-                        <Icon size={30} aria-hidden="true" />
-                        <span>{title}</span>
-                    </button>
-                ))}
+                {icons.map(({ id, title, Icon, run, href }) =>
+                    href ? (
+                        <a
+                            key={id}
+                            className="os-icon"
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Icon size={30} aria-hidden="true" />
+                            <span>{title}</span>
+                            <span className="os-sr">(opens in a new tab)</span>
+                        </a>
+                    ) : (
+                        <button
+                            key={id}
+                            type="button"
+                            className={`os-icon ${selected === id ? "is-selected" : ""}`}
+                            // detail is 0 for Enter/Space, so keyboard users open
+                            // straight away instead of "selecting" first
+                            onClick={(event) =>
+                                event.detail === 0 || singleTap()
+                                    ? run?.()
+                                    : setSelected(id)
+                            }
+                            onDoubleClick={run}
+                        >
+                            <Icon size={30} aria-hidden="true" />
+                            <span>{title}</span>
+                        </button>
+                    ),
+                )}
             </div>
 
             {APP_DEFS.filter((app) => wins[app.id]).map((app) => (
