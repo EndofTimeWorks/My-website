@@ -3,7 +3,7 @@ import { Gamepad2, Code2, Cpu, ShieldHalf } from "lucide-react";
 const About = () => (
     <div className="os-doc">
         <p className="os-doc__kicker">~/about.md</p>
-        <h1>End</h1>
+        <h2>End</h2>
         <p className="os-doc__sub">They/It/She &middot; programmer &amp; streamer</p>
 
         <ul className="os-doc__list">

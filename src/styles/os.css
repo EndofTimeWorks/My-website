@@ -10,12 +10,12 @@
     --os-hi: #fff; /* bevel light edge */
     --os-lo: #808080; /* bevel dark edge */
     --os-fg: #000;
-    --os-dim: #555;
+    --os-dim: #484848;
     --os-vio: #000080; /* selection / focused title, navy */
     --os-mag: #000080; /* accent */
     --os-link: #0000ee;
     --os-ok: #007000;
-    --os-err: #c00000;
+    --os-err: #a00000;
     --os-bar: 40px;
     --os-mono:
         ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo,
@@ -65,8 +65,8 @@
     position: absolute;
     right: 12px;
     bottom: 8px;
-    color: #bfe6e6;
-    font-size: 11px;
+    color: #fff;
+    font-size: 12px;
     pointer-events: none;
 }
 
@@ -374,7 +374,7 @@
 .os-menu h2 {
     margin: 6px 6px 2px;
     color: var(--os-dim);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -396,7 +396,7 @@
 .os-menu small {
     margin-left: auto;
     color: var(--os-dim);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .os-root .os-menu a:hover,
@@ -540,7 +540,8 @@
     font-size: 12px;
 }
 
-.os-doc h1 {
+.os-doc h1,
+.os-doc h2 {
     margin: 0;
     font-size: 28px;
     line-height: 1.1;
@@ -655,7 +656,7 @@
     display: flex;
     gap: 14px;
     color: var(--os-dim);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .os-repos__meta span {
@@ -699,7 +700,7 @@
 .os-track__state {
     margin: 0 0 4px;
     color: var(--os-dim);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }

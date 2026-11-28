@@ -42,15 +42,17 @@ const Boot = ({ onDone }: { onDone: () => void }) => {
         <div
             className={`os-boot ${leaving ? "is-leaving" : ""}`}
             role="status"
-            aria-label="EndOS is starting"
         >
-            {LINES.slice(0, shown).map(([text, tail]) => (
-                <p key={text}>
-                    {text}
-                    {tail && <span className="dim">{`  ${tail}`}</span>}
-                </p>
-            ))}
-            <p className="os-boot__skip">press any key to skip</p>
+            <span className="os-sr">EndOS is starting</span>
+            <div aria-hidden="true">
+                {LINES.slice(0, shown).map(([text, tail]) => (
+                    <p key={text}>
+                        {text}
+                        {tail && <span className="dim">{`  ${tail}`}</span>}
+                    </p>
+                ))}
+                <p className="os-boot__skip">press any key to skip</p>
+            </div>
         </div>
     );
 };
