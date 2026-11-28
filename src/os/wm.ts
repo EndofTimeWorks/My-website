@@ -17,7 +17,8 @@ export interface WinState extends Rect {
     prev: Rect | null;
 }
 
-export const TASKBAR_H = 44;
+// keep in sync with --os-bar in os.css
+export const TASKBAR_H = 40;
 export const MIN_W = 320;
 export const MIN_H = 200;
 const GRAB = 140; // how much titlebar must stay on screen
