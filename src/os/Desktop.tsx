@@ -20,7 +20,10 @@ const KONAMI = [
     "a",
 ];
 
-const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+// Touch screens and the narrow (phone) layout open on a single tap; a desktop
+// pointer selects first and opens on double-click.
+const singleTap = () =>
+    window.matchMedia("(pointer: coarse), (max-width: 720px)").matches;
 
 const icons = [
     ...APP_DEFS.map((app) => ({
@@ -88,7 +91,7 @@ const Desktop = () => {
                         key={id}
                         type="button"
                         className={`os-icon ${selected === id ? "is-selected" : ""}`}
-                        onClick={() => (coarse() ? run() : setSelected(id))}
+                        onClick={() => (singleTap() ? run() : setSelected(id))}
                         onDoubleClick={run}
                         onKeyDown={(event) => {
                             if (event.key === "Enter") run();
