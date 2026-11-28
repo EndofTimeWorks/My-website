@@ -31,11 +31,6 @@ const About = () => (
                 </a>
             </li>
         </ul>
-
-        <p className="os-doc__hint">
-            tip: there&apos;s a real terminal on this machine. try{" "}
-            <code>help</code>. the konami code still works too.
-        </p>
     </div>
 );
 
