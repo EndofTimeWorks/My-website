@@ -1,18 +1,30 @@
 # Personal Website
 
-React + TypeScript personal site with a fox-themed UI, a small projects feed, music status, and static-friendly self-hosting defaults.
+endoftime.works: a small desktop OS in the browser ("EndOS"). A real terminal,
+windowed apps (about, projects, music), a fox game (Konami code or `game`), and
+a link out to the separate blog.
 
 ## Stack
 
 - React 19
 - Vite
 - TypeScript
-- Zustand
+- Zustand (window manager state)
 
-## Routes
+## Layout
 
-- `/` - about page
-- `/projects` - GitHub repositories
+- `src/os/` - desktop shell: window manager (`wm.ts`), windows, taskbar, boot screen
+- `src/os/apps/` - terminal, about, projects, music
+- `src/os/terminal/` - virtual filesystem and command table
+- `src/os/data.ts` - GitHub / Last.fm / blog index loaders (browser-side, cached)
+- `src/games/fox-adventure/` - the game overlay
+
+`/projects`, `/about`, `/music` open the matching window on load. `?skipBoot=true`
+skips the boot screen.
+
+The terminal's `blog` command reads `https://blog.endoftime.works/posts.json`, so
+that origin must allow CORS from `https://endoftime.works`.
+
 ## Environment
 
 Copy `.env.example` to `.env` and fill in what you need.
