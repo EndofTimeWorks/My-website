@@ -93,6 +93,8 @@ const Terminal = () => {
     const valueRef = useRef("");
     const inputRef = useRef<HTMLInputElement>(null);
     const screenRef = useRef<HTMLDivElement>(null);
+    // set by Escape so the next Tab moves focus out instead of completing
+    const release = useRef(false);
     const focused = useWm((state) => state.focused === "terminal");
 
     const push = useCallback((incoming: Omit<Row, "id">[]) => {
@@ -201,6 +203,15 @@ const Terminal = () => {
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        // Tab completes commands, which would trap keyboard users. Escape then
+        // Tab (or Shift+Tab) lets focus leave the terminal.
+        if (event.key === "Escape") {
+            release.current = true;
+            return;
+        }
+        if (event.key === "Tab" && release.current) return;
+        if (event.key !== "Tab" && event.key !== "Shift") release.current = false;
+
         if (event.key === "ArrowUp") {
             event.preventDefault();
             browseHistory(1);
@@ -271,12 +282,20 @@ const Terminal = () => {
                         setOptions([]);
                     }}
                     onKeyDown={onKeyDown}
+                    onBlur={() => {
+                        release.current = false;
+                    }}
+                    aria-describedby="os-term-help"
                     autoComplete="off"
                     autoCapitalize="off"
                     autoCorrect="off"
                     spellCheck={false}
                     enterKeyHint="go"
                 />
+                <span id="os-term-help" className="os-sr">
+                    Tab completes commands. Press Escape, then Tab, to leave the
+                    terminal.
+                </span>
             </form>
 
             {options.length > 1 && (
