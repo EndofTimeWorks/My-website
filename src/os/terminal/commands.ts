@@ -241,7 +241,7 @@ const commands: Command[] = [
     },
     {
         name: "game",
-        help: "launch fox adventure",
+        help: "play fox parkour",
         run: () => {
             launch("game");
             return [say(t("good luck.", "dim"))];
@@ -343,7 +343,7 @@ const commands: Command[] = [
 ];
 
 // aliases that work but stay out of `help`
-const aliases: Record<string, string> = { fetch: "neofetch", ll: "ls", "?": "help", fox: "game" };
+const aliases: Record<string, string> = { fetch: "neofetch", ll: "ls", "?": "help", parkour: "game" };
 
 export const commandNames = commands.filter((c) => c.help).map((c) => c.name);
 

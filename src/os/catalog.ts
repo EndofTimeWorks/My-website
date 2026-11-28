@@ -92,7 +92,7 @@ export const LINKS: LinkMeta[] = [
 
 export const GAME = {
     id: "game",
-    title: "fox adventure",
+    title: "fox parkour",
     icon: Gamepad2,
     blurb: "also: ↑↑↓↓←→←→ b a",
 } as const;

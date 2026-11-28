@@ -27,7 +27,7 @@ export const launch = (name: string): LaunchResult => {
         return { kind: "link", title: link.title, href: link.href };
     }
 
-    if (key === GAME.id || key === "fox") {
+    if (key === GAME.id || key === "parkour") {
         useWm.getState().setGame(true);
         return { kind: "game" };
     }

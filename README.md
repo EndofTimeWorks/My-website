@@ -1,7 +1,7 @@
 # Personal Website
 
 endoftime.works: a small desktop OS in the browser ("EndOS"). A real terminal,
-windowed apps (about, projects, music), a fox game (Konami code or `game`), and
+windowed apps (about, projects, music), a cute little parkour game (Konami code or `game`), and
 a link out to the separate blog.
 
 ## Stack
@@ -17,7 +17,7 @@ a link out to the separate blog.
 - `src/os/apps/` - terminal, about, projects, music
 - `src/os/terminal/` - virtual filesystem and command table
 - `src/os/data.ts` - GitHub / Last.fm / blog index loaders (browser-side, cached)
-- `src/games/fox-adventure/` - the game overlay
+- `src/games/fox-parkour/` - the game overlay (`sim.ts` is pure and unit-tested)
 
 `/projects`, `/about`, `/music` open the matching window on load. `?skipBoot=true`
 skips the boot screen.
