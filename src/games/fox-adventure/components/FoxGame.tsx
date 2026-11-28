@@ -1,101 +1,106 @@
-import { useEffect } from "react";
-import { Crosshair, Gem, Shield, Skull, Star, Zap } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Bird, Crosshair, Gem, Shield, Skull, Star, Zap } from "lucide-react";
+import type { EnemyType } from "@/types/game";
+import "@/styles/fox.css";
 import useGameStore from "../state/gameStore";
-import { useGameLoop } from "../hooks/useGameLoop";
 import { useGameControls } from "../hooks/useGameControls";
-import { Player } from "./Player";
+import { useGameLoop } from "../hooks/useGameLoop";
 import { GameHUD } from "./GameHUD";
 import { GameOverlay } from "./GameOverlay";
+import { Player } from "./Player";
 
-const getCollectibleIcon = (type: string) =>
-    type === "GEM" ? (
-        <Gem className="h-4 w-4" />
-    ) : (
-        <Star className="h-4 w-4 fill-current" />
-    );
+const at = (x: number, y: number) => ({ transform: `translate3d(${x}px, ${y}px, 0)` });
 
-const getEnemyIcon = (type: string) =>
-    type === "HUNTER" ? (
-        <Crosshair className="h-4 w-4" />
-    ) : (
-        <Skull className="h-4 w-4" />
-    );
+const ENEMY_ICON: Record<EnemyType, typeof Skull> = {
+    WOLF: Skull,
+    OWL: Bird,
+    HUNTER: Crosshair,
+};
 
-const getPowerUpIcon = (type: string) =>
-    type === "SHIELD" ? (
-        <Shield className="h-5 w-5" />
-    ) : (
-        <Zap className="h-5 w-5 fill-current" />
-    );
-
-const FoxGame: React.FC = () => {
-    const gameStatus = useGameStore((state) => state.gameStatus);
+const FoxGame = () => {
+    const status = useGameStore((state) => state.status);
     const collectibles = useGameStore((state) => state.collectibles);
     const enemies = useGameStore((state) => state.enemies);
     const powerUps = useGameStore((state) => state.powerUps);
-    const showMenu = useGameStore((state) => state.showMenu);
+    const popups = useGameStore((state) => state.popups);
+    const time = useGameStore((state) => state.time);
+    const worldRef = useRef<HTMLDivElement>(null);
 
-    const keysRef = useGameControls();
-    useGameLoop(keysRef);
+    const { input, pointer } = useGameControls();
+    useGameLoop(input);
 
+    // Fresh menu every time; drop focus from whatever the desktop had (the
+    // terminal input) so key presses can't leak into it.
     useEffect(() => {
-        showMenu();
-    }, [showMenu]);
+        useGameStore.getState().showMenu();
+        (document.activeElement as HTMLElement | null)?.blur();
+    }, []);
+
+    // The arena is the real screen, in pixels.
+    useEffect(() => {
+        const world = worldRef.current;
+        if (!world) return;
+        const measure = () =>
+            useGameStore.getState().setArena(world.clientWidth, world.clientHeight);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(world);
+        return () => observer.disconnect();
+    }, []);
 
     return (
-        <div className="fixed inset-0 bg-gradient-to-b from-background-primary to-background-secondary z-50">
-            <div className="relative w-full h-full overflow-hidden game-viewport">
-                {/* Game world */}
-                <div className="game-world absolute inset-0">
-                    <Player />
+        <div className="fox" role="application" aria-label="Fox Adventure">
+            <div className="fox__world" ref={worldRef} {...pointer}>
+                {collectibles.map((c) => (
+                    <div
+                        key={c.id}
+                        className={`fox-ent fox-ent--item fox-ent--${c.type.toLowerCase()}`}
+                        style={at(c.pos.x, c.pos.y)}
+                    >
+                        <span className="fox-bob">
+                            {c.type === "GEM" ? <Gem size={16} /> : <Star size={16} />}
+                        </span>
+                    </div>
+                ))}
 
-                    {/* Render collectibles */}
-                    {collectibles.map((collectible) => (
+                {powerUps.map((u) => (
+                    <div
+                        key={u.id}
+                        className={`fox-ent fox-ent--power fox-ent--${u.type.toLowerCase()}`}
+                        style={at(u.pos.x, u.pos.y)}
+                    >
+                        <span className="fox-bob">
+                            {u.type === "SHIELD" ? <Shield size={18} /> : <Zap size={18} />}
+                        </span>
+                    </div>
+                ))}
+
+                {enemies.map((e) => {
+                    const Icon = ENEMY_ICON[e.type];
+                    return (
                         <div
-                            key={collectible.id}
-                            className={`game-entity game-collectible game-collectible-${collectible.type.toLowerCase()}`}
-                            style={{
-                                left: `${collectible.position.x}%`,
-                                top: `${collectible.position.y}%`,
-                            }}
+                            key={e.id}
+                            className={`fox-ent fox-ent--enemy fox-ent--${e.type.toLowerCase()} ${
+                                e.stunUntil > time ? "is-stunned" : ""
+                            }`}
+                            style={at(e.pos.x, e.pos.y)}
                         >
-                            {getCollectibleIcon(collectible.type)}
+                            <Icon size={18} />
                         </div>
-                    ))}
+                    );
+                })}
 
-                    {/* Render enemies */}
-                    {enemies.map((enemy) => (
-                        <div
-                            key={enemy.id}
-                            className={`game-entity game-enemy game-enemy-${enemy.type.toLowerCase()}`}
-                            style={{
-                                left: `${enemy.position.x}%`,
-                                top: `${enemy.position.y}%`,
-                            }}
-                        >
-                            {getEnemyIcon(enemy.type)}
-                        </div>
-                    ))}
+                <Player />
 
-                    {/* Render power-ups */}
-                    {powerUps.map((powerUp) => (
-                        <div
-                            key={powerUp.id}
-                            className={`game-entity game-power-up game-power-up-${powerUp.type.toLowerCase()}`}
-                            style={{
-                                left: `${powerUp.position.x}%`,
-                                top: `${powerUp.position.y}%`,
-                            }}
-                        >
-                            {getPowerUpIcon(powerUp.type)}
-                        </div>
-                    ))}
-                </div>
-
-                {/* HUD and Overlay */}
-                {gameStatus !== "MENU" && <GameHUD />}
-                <GameOverlay />
+                {popups.map((t) => (
+                    <div key={t.id} className="fox-pop-pos" style={at(t.pos.x, t.pos.y)}>
+                        <span className={`fox-pop fox-pop--${t.tone}`}>{t.text}</span>
+                    </div>
+                ))}
             </div>
+
+            {status !== "MENU" && <GameHUD />}
+            <GameOverlay />
         </div>
     );
 };

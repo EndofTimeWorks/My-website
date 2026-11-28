@@ -1,5 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from "react";
+import type { Vec } from "@/types/game";
 import useGameStore from "../state/gameStore";
+
+export interface GameInput {
+    keys: Set<string>;
+    target: Vec | null;
+}
 
 const GAME_KEYS = new Set([
     "arrowup",
@@ -10,47 +16,98 @@ const GAME_KEYS = new Set([
     "a",
     "s",
     "d",
-    "escape",
 ]);
 
+export const keyDirection = (keys: Set<string>): Vec => {
+    let x = 0;
+    let y = 0;
+    if (keys.has("arrowup") || keys.has("w")) y -= 1;
+    if (keys.has("arrowdown") || keys.has("s")) y += 1;
+    if (keys.has("arrowleft") || keys.has("a")) x -= 1;
+    if (keys.has("arrowright") || keys.has("d")) x += 1;
+    const len = Math.hypot(x, y);
+    return len === 0 ? { x: 0, y: 0 } : { x: x / len, y: y / len };
+};
+
 export const useGameControls = () => {
-    const keysRef = useRef<Set<string>>(new Set());
+    const input: RefObject<GameInput> = useRef({ keys: new Set<string>(), target: null });
 
     useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const key = event.key.toLowerCase();
-            const state = useGameStore.getState();
+        const state = input.current;
 
-            if (
-                GAME_KEYS.has(key) &&
-                (state.gameStatus === "PLAYING" || state.gameStatus === "PAUSED")
-            ) {
+        const release = () => {
+            state.keys.clear();
+            state.target = null;
+        };
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            const key = event.key.toLowerCase();
+            const { status, pause, resume } = useGameStore.getState();
+
+            if (GAME_KEYS.has(key) && (status === "PLAYING" || status === "PAUSED")) {
                 event.preventDefault();
             }
 
-            keysRef.current.add(key);
-
-            if (event.key === "Escape") {
-                if (state.gameStatus === "PLAYING") {
-                    state.pauseGame();
-                } else if (state.gameStatus === "PAUSED") {
-                    state.resumeGame();
-                }
+            if (key === "escape" || key === "p") {
+                if (event.repeat) return;
+                if (status === "PLAYING") pause();
+                else if (status === "PAUSED") resume();
+                return;
             }
+
+            state.keys.add(key);
         };
 
-        const handleKeyUp = (event: KeyboardEvent) => {
-            keysRef.current.delete(event.key.toLowerCase());
+        const onKeyUp = (event: KeyboardEvent) => {
+            state.keys.delete(event.key.toLowerCase());
         };
 
-        window.addEventListener("keydown", handleKeyDown);
-        window.addEventListener("keyup", handleKeyUp);
+        // Leaving the tab or window must not leave a key "held", and must not
+        // let enemies keep chasing a player who isn't looking.
+        const onAway = () => {
+            release();
+            useGameStore.getState().pause();
+        };
+        const onVisibility = () => {
+            if (document.hidden) onAway();
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("keyup", onKeyUp);
+        window.addEventListener("blur", onAway);
+        document.addEventListener("visibilitychange", onVisibility);
 
         return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-            window.removeEventListener("keyup", handleKeyUp);
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("keyup", onKeyUp);
+            window.removeEventListener("blur", onAway);
+            document.removeEventListener("visibilitychange", onVisibility);
         };
     }, []);
 
-    return keysRef;
+    // Hold the mouse button or a finger anywhere to run toward that point.
+    const pointer = useMemo(() => {
+        const aim = (event: PointerEvent<HTMLElement>) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            input.current.target = { x: event.clientX - box.left, y: event.clientY - box.top };
+        };
+
+        return {
+            onPointerDown: (event: PointerEvent<HTMLElement>) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                aim(event);
+            },
+            onPointerMove: (event: PointerEvent<HTMLElement>) => {
+                if (input.current.target) aim(event);
+            },
+            onPointerUp: () => {
+                input.current.target = null;
+            },
+            onPointerCancel: () => {
+                input.current.target = null;
+            },
+        };
+    }, []);
+
+    return { input, pointer };
 };

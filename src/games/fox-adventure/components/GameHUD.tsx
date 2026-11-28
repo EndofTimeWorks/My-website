@@ -1,104 +1,52 @@
+import { Heart, Shield, Star, Timer, Trophy, Zap } from "lucide-react";
 import useGameStore from "../state/gameStore";
-import { Heart, Star, Timer, Trophy, Zap, Shield } from "lucide-react";
 
-export const GameHUD: React.FC = () => {
+const formatTime = (ms: number) => {
+    const total = Math.floor(ms / 1000);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+export const GameHUD = () => {
     const player = useGameStore((state) => state.player);
     const score = useGameStore((state) => state.score);
     const level = useGameStore((state) => state.level);
-    const timePlayed = useGameStore((state) => state.timePlayed);
-    const highScores = useGameStore((state) => state.highScores);
-
-    const formatTime = (ms: number) => {
-        const seconds = Math.floor(ms / 1000);
-        const minutes = Math.floor(seconds / 60);
-        return `${minutes}:${(seconds % 60).toString().padStart(2, "0")}`;
-    };
-
-    const bestScore = highScores.length > 0 ? Math.max(...highScores) : 0;
-    const getPowerUpIcon = (type: string) => {
-        switch (type) {
-            case "SPEED":
-                return <Zap className="w-4 h-4 text-yellow-400" />;
-            case "SHIELD":
-                return <Shield className="w-4 h-4 text-blue-400" />;
-            default:
-                return <Star className="w-4 h-4 text-purple-400" />;
-        }
-    };
+    const time = useGameStore((state) => state.time);
+    const best = useGameStore((state) => Math.max(state.highScore, state.score));
 
     return (
-        <div className="absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none">
-            <div className="space-y-4">
-                <div className="flex items-center gap-2 bg-background-primary/50 p-2 rounded-lg backdrop-blur-sm">
-                    <Heart
-                        className={`w-6 h-6 ${
-                            player.health > 20
-                                ? "text-red-500"
-                                : "text-red-500 animate-pulse"
-                        }`}
-                    />
-                    <div className="w-32 h-3 bg-background-secondary rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-red-500 transition-all duration-300"
-                            style={{ width: `${player.health}%` }}
-                        />
-                    </div>
-                    <span className="text-sm text-white/80">
-                        {player.health}%
+        <div className="fox-hud">
+            <div className="fox-hud__col">
+                <div className="fox-panel fox-health">
+                    <Heart size={16} aria-hidden="true" />
+                    <span className="fox-health__bar">
+                        <span style={{ width: `${player.health}%` }} />
                     </span>
+                    <span>{player.health}</span>
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                    {player.powerUps.length > 0 ? (
-                        player.powerUps.map((powerUp) => (
-                            <div
-                                key={powerUp.id}
-                                className="flex items-center gap-1.5 rounded-lg bg-background-primary/50 p-2 backdrop-blur-sm"
-                            >
-                                {getPowerUpIcon(powerUp.type)}
-                                <span className="text-xs">{powerUp.type}</span>
-                                <span className="min-w-7 rounded bg-background-secondary/70 px-1.5 py-0.5 text-center text-[10px] text-white/80">
-                                    {Math.max(
-                                        0,
-                                        Math.ceil(
-                                            (powerUp.expiresAt - timePlayed) /
-                                                1000,
-                                        ),
-                                    )}
-                                    s
-                                </span>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="rounded-lg bg-background-primary/40 px-2 py-1 text-xs text-white/60 backdrop-blur-sm">
-                            No active power-ups
+                <div className="fox-hud__chips">
+                    {player.powerUps.map((u) => (
+                        <div key={u.type} className="fox-panel fox-chip">
+                            {u.type === "SHIELD" ? <Shield size={14} /> : <Zap size={14} />}
+                            <span>{u.type.toLowerCase()}</span>
+                            <b>{Math.max(0, Math.ceil((u.expiresAt - time) / 1000))}s</b>
                         </div>
-                    )}
+                    ))}
                 </div>
             </div>
 
-            <div className="absolute left-1/2 top-4 -translate-x-1/2 text-center">
-                <div className="bg-background-primary/50 px-4 py-2 rounded-lg backdrop-blur-sm">
-                    <div className="text-2xl font-bold text-accent-neon">
-                        Level {level}
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                        <Star className="w-5 h-5 text-yellow-400" />
-                        <span className="text-xl">
-                            {score.toLocaleString()}
-                        </span>
-                    </div>
-                </div>
+            <div className="fox-panel fox-score">
+                <b>Level {level}</b>
+                <span>
+                    <Star size={14} aria-hidden="true" /> {score.toLocaleString()}
+                </span>
             </div>
 
-            <div className="space-y-4 text-right">
-                <div className="bg-background-primary/50 p-2 rounded-lg backdrop-blur-sm flex items-center gap-2">
-                    <Timer className="w-5 h-5 text-accent-primary" />
-                    <span>{formatTime(timePlayed)}</span>
+            <div className="fox-hud__col fox-hud__col--right">
+                <div className="fox-panel fox-stat">
+                    <Timer size={14} aria-hidden="true" /> {formatTime(time)}
                 </div>
-                <div className="bg-background-primary/50 p-2 rounded-lg backdrop-blur-sm flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-yellow-400" />
-                    <span>Best: {bestScore.toLocaleString()}</span>
+                <div className="fox-panel fox-stat">
+                    <Trophy size={14} aria-hidden="true" /> best {best.toLocaleString()}
                 </div>
             </div>
         </div>
