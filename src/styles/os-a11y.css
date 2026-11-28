@@ -80,9 +80,19 @@
     font-size: 1em;
 }
 
-/* "~/about.md" style labels are window chrome, not content */
-.os-plain .os-doc__kicker {
+/* "~/about.md" labels and the terminal tip are window chrome, not content */
+.os-plain .os-doc__kicker,
+.os-plain .os-doc__hint {
     display: none;
+}
+
+.os-plain h1,
+.os-plain h2 {
+    font-weight: 700;
+}
+
+.os-plain #elsewhere ul {
+    list-style: disc;
 }
 
 .os-plain .os-doc h2 {
